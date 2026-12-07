@@ -146,6 +146,23 @@ def evaluate(evidence, now):
     return plan
 
 
+def compare_boot(previous, current, now):
+    """Compare validated observations without attributing a boot to a request."""
+    if previous["host"] != current["host"]:
+        return {"state": "unverified", "reason": "host aliases differ"}
+    if not 0 <= now - current["observed_at"] <= MAX_EVIDENCE_AGE:
+        return {"state": "unverified", "reason": "current observation is stale or future-dated"}
+    if previous["observed_at"] >= current["observed_at"]:
+        return {"state": "unverified", "reason": "baseline must predate the current observation"}
+    before, after = previous["boot"], current["boot"]
+    if any(boot["stage"] != "userspace" or boot["generation"] is None or boot["mounts"] != "verified"
+           for boot in (before, after)):
+        return {"state": "unverified", "reason": "post-unlock boot generation or verified mounts are missing"}
+    if before["generation"] == after["generation"]:
+        return {"state": "same-generation", "reason": "both observations report the same boot generation"}
+    return {"state": "changed-generation", "reason": "observations report different boot generations"}
+
+
 def evaluate_service(evidence, now):
     boot, service, attempt, approval = (evidence[k] for k in ("boot", "service", "attempt", "approval"))
     observed = evidence["observed_at"]
@@ -210,9 +227,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan",))
     parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--previous-evidence", type=Path, help="earlier recovery packet for boot comparison only")
     args = parser.parse_args(argv)
     try:
-        output = evaluate(read_packet(args.evidence), int(time.time()))
+        current = read_packet(args.evidence)
+        now = int(time.time())
+        output = evaluate(current, now)
+        if args.previous_evidence is not None:
+            previous = read_packet(args.previous_evidence)
+            validate(previous)
+            output["boot_comparison"] = compare_boot(previous, current, now)
     except (OSError, ValueError) as exc:
         reason = str(exc) if isinstance(exc, ValueError) else "evidence file could not be read safely"
         print(json.dumps(result("invalid", reason), sort_keys=True))

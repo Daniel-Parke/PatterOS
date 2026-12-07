@@ -24,3 +24,30 @@ Use integer UTC Unix seconds. The top-level fields are `schema`, `observed_at`, 
 - Retain a reviewed backup and an attended recovery route. Application data restore and a controlled post-boot recovery rehearsal have separate acceptance gates.
 
 Run the synthetic CLI and boundary tests with `python3 -B -m unittest discover -s tests -p test_recovery_handoff.py -v`.
+
+## Compare boot observations during stock onboarding
+
+Keep a private baseline packet captured before the separately approved reboot window. Use the same independently verified host alias and boot-generation encoding in both captures. If the baseline was never taken, leave the reboot outcome unverified. A historical baseline is expected. The current observation must still meet the existing freshness limit.
+
+```bash
+python3 -I -B scripts/recovery_handoff.py plan --evidence after.json --previous-evidence before.json
+```
+
+The optional `boot_comparison` object adds `state` and a fixed `reason` to the normal report. The recovery decision and its exit codes still describe the service handoff. An invalid baseline returns exit 2. Check `boot_comparison.state` explicitly when reviewing a reboot.
+
+| Boot comparison | Operator decision |
+| --- | --- |
+| `same-generation` | Both packets report the same boot. A restarted service, regained connection or finished request may still be valid within that boot. Keep the reboot acceptance gate open. |
+| `changed-generation` | Independently trusted observations establish a boot boundary between two post-unlock captures with verified mounts. Record the reboot observation separately. Verify the cause, local health, authenticated return and prior work outcome with their own evidence. |
+| `unverified` | Hold the reboot conclusion. Check host identity, observation order and freshness, userspace, boot generation and mounts. If firmware selection or encrypted unlock needs attendance, use the approved local recovery path. |
+
+## Record separate acceptance outcomes
+
+Use an approved disposable stock account. Run the [Omarchy base preflight](omarchy-preflight.md) and independently check the actual picker, hotkey and after-login launcher if the review covers the desktop. Record the exact reviewed source and requested profile. An ordinary CPU path, an AMD or NVIDIA path, and an intentional optional-tool skip are valid choices. For selected hardware-dependent features record only observed evidence about the device, tool or driver. Mark skipped features explicitly and keep unavailable observations unknown. Preserve the owner's saved choices throughout.
+
+| Evidence | Record or hold |
+| --- | --- |
+| Service readiness | Record local health and authenticated return separately. Keep graphical session, decrypted mounts and boot evidence separate from both. |
+| Operator action | Record the exact operation, approval scope and request ID independently. `handoff-ready` asks for that review. If approval is missing, expired or revoked, hold any action. If the read itself is unavailable, record unknown. |
+| Terminal disposition | `finished` means the supplied journal reports a terminal request. Inspect the original exact receipt to distinguish completed, failed and intentionally skipped. Missing, pending or conflicting receipts require reconciliation. A retry starts by looking up the same request in its original authority. An existing reservation or terminal receipt is a hold on executing it again. |
+| Repeat and undo | In a separately approved disposable lifecycle, repeat the same reviewed transaction and compare its receipt and file bytes. For undo, use the original reviewed inventory and the [owned-file doctor](owned-file-doctor.md). Verify transaction-created files are absent, and separately verify pre-existing files, an unrelated synthetic sentinel and saved preferences are retained. Hold modified or uncertain ownership for review. |

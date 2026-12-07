@@ -156,6 +156,71 @@ class RecoveryHandoffTests(unittest.TestCase):
         evidence["attempt"]["lookup"] = "unknown"
         self.decision(evidence, "available")
 
+    def test_boot_comparison_requires_a_fresh_current_and_earlier_matched_baseline(self):
+        current = packet()
+        previous = packet(now=NOW - recovery.MAX_EVIDENCE_AGE - 1)
+        self.assertEqual(recovery.compare_boot(previous, current, NOW)["state"], "same-generation")
+        cases = (
+            ("different host", {"host": "other"}, {}),
+            ("equal time", {"observed_at": current["observed_at"]}, {}),
+            ("reversed time", {"observed_at": NOW}, {}),
+            ("stale current", {}, {"observed_at": NOW - recovery.MAX_EVIDENCE_AGE - 1}),
+            ("future current", {}, {"observed_at": NOW + 1}),
+            ("absent earlier generation", {"boot": {**previous["boot"], "generation": None}}, {}),
+            ("disk still locked", {}, {"boot": {"stage": "locked", "generation": None, "mounts": "unknown"}}),
+            ("current mount unknown", {}, {"boot": {**current["boot"], "mounts": "unknown"}}),
+        )
+        for label, prior_changes, current_changes in cases:
+            with self.subTest(label=label):
+                comparison = recovery.compare_boot(previous | prior_changes, current | current_changes, NOW)
+                self.assertEqual(comparison["state"], "unverified")
+
+    def test_real_cli_compares_boot_without_upgrading_terminal_disposition_or_approval(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            earlier = root / "earlier.json"
+            current = root / "current.json"
+            now = int(time.time())
+            earlier.write_text(json.dumps(packet(now=now - 60)))
+            evidence = packet(now=now)
+            evidence["approval"] = None
+            evidence["attempt"]["lookup"] = "finished"
+            evidence["service"].update(state="active", health="ready", **{"return": "verified"})
+            cmd = [sys.executable, "-I", "-B", ROOT / "scripts/recovery_handoff.py", "plan", "--evidence", current]
+
+            def run(args, expected_code):
+                current.write_text(json.dumps(evidence))
+                completed = subprocess.run(cmd + args, text=True, capture_output=True, timeout=8)
+                self.assertEqual(completed.returncode, expected_code, completed.stderr)
+                return json.loads(completed.stdout)
+
+            baseline = run([], 0)
+            self.assertEqual(baseline["decision"], "available")
+            self.assertNotIn("boot_comparison", baseline)
+            option = ["--previous-evidence", earlier]
+            same = run(option, 0)
+            self.assertEqual(same.pop("boot_comparison")["state"], "same-generation")
+            self.assertEqual(same, baseline)
+
+            new_boot = "9" * 32
+            evidence["boot"]["generation"] = new_boot
+            evidence["attempt"].update(lookup="reserved", outstanding="pending")
+            plan = run(option, 1)
+            self.assertEqual((plan["decision"], plan["boot_comparison"]["state"]),
+                             ("reconcile", "changed-generation"))
+            evidence["attempt"].update(lookup="new", outstanding="none")
+            evidence["service"].update(state="failed", health="failed", **{"return": "unknown"})
+            plan = run(option, 1)
+            self.assertEqual((plan["decision"], plan["boot_comparison"]["state"]),
+                             ("blocked", "changed-generation"))
+            for value in (BOOT, new_boot, REQUEST, "fixture-one", name, "handoff"):
+                self.assertNotIn(value, json.dumps(plan))
+
+            earlier.write_text('{"secret":"marker-never-echo"}')
+            invalid = run(option, 2)
+            self.assertEqual(invalid["decision"], "invalid")
+            self.assertNotIn("marker-never-echo", json.dumps(invalid))
+
     def test_unsafe_or_unknown_unit_state_and_work_block(self):
         for changes in ({"definition": "changed"}, {"scope": "user"}, {"revision": None},
                         {"state": "inactive"}, {"state": "starting"}, {"desired": "stopped"},
