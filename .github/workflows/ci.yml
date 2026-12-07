@@ -68,6 +68,8 @@ jobs:
         run: bash tests/test_docs_consistency.sh
       - name: Check the offline recovery handoff
         run: python3 -B -m unittest discover -s tests -p test_recovery_handoff.py -v
+      - name: Check the read-only Omarchy preflight
+        run: python3 -B -m unittest discover -s tests -p test_omarchy_preflight.py -v
       - name: Part 1 guide is not stale
         run: python3 tools/patch_part1_docx.py --check
       - name: Every relative link in the docs resolves
