@@ -72,6 +72,8 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p test_omarchy_preflight.py -v
       - name: Check the read-only owned-file doctor
         run: python3 -B -m unittest discover -s tests -p test_owned_file_doctor.py -v
+      - name: Check benchmark resume evidence offline
+        run: python3 -B -m unittest discover -s tests -p test_benchmark_resume_review.py -v
       - name: Part 1 guide is not stale
         run: python3 tools/patch_part1_docx.py --check
       - name: Every relative link in the docs resolves
