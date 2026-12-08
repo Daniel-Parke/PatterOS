@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "scope": "historical-observations",
+  "model": "Qwen4-35B-A3B",
+  "source": "docs/qwen-benchmark-resume.md#historical-evidence-boundaries",
+  "cases": [
+    {
+      "id": "vulkan-24k-compact-evidence",
+      "backend": "vulkan",
+      "context_label": "24K",
+      "evidence": "correctness-case",
+      "fixture": "compact-evidence-selection",
+      "correctness": "observed"
+    },
+    {
+      "id": "vulkan-32k-protocol-fit",
+      "backend": "vulkan",
+      "context_label": "32K",
+      "evidence": "protocol-fit",
+      "reported_cases": 2,
+      "loaded_slots": 32768,
+      "input_tokens": 32000,
+      "output_tokens": 128,
+      "truncated": false,
+      "cache_reused": false
+    },
+    {
+      "id": "vulkan-36k",
+      "backend": "vulkan",
+      "context_label": "36K",
+      "evidence": "unattempted"
+    },
+    {
+      "id": "vulkan-40k",
+      "backend": "vulkan",
+      "context_label": "40K",
+      "evidence": "unattempted"
+    },
+    {
+      "id": "cuda-2k-fixed-length",
+      "backend": "cuda",
+      "context_label": "2K",
+      "evidence": "fixed-length-measurement",
+      "loaded_slots": 2304,
+      "input_tokens": 2048,
+      "output_tokens": 128
+    },
+    {
+      "id": "cuda-3k-estimate",
+      "backend": "cuda",
+      "context_label": "3K",
+      "evidence": "no-allocation-estimate",
+      "planned_slots": 3072
+    },
+    {
+      "id": "cuda-8k-estimate",
+      "backend": "cuda",
+      "context_label": "8K",
+      "evidence": "no-allocation-estimate",
+      "planned_slots": 8448
+    }
+  ]
+}

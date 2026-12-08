@@ -10,6 +10,34 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/benchmark_resume_review.py"
+PUBLIC_SUMMARY = SCRIPT.parents[1] / "docs/model-tests/qwen4-summary-v1.json"
+
+
+class PublicSummaryTests(unittest.TestCase):
+    def test_summary_preserves_public_evidence_boundaries(self):
+        summary = json.loads(PUBLIC_SUMMARY.read_text(encoding="utf-8"))
+        self.assertEqual(set(summary), {"schema", "scope", "model", "source", "cases"})
+        self.assertEqual(summary["schema"], 1)
+        self.assertEqual(summary["scope"], "historical-observations")
+        cases = {(row["backend"], row["context_label"]): row for row in summary["cases"]}
+        expected_details = {
+            ("vulkan", "24K"): {"evidence": "correctness-case", "fixture": "compact-evidence-selection",
+                                "correctness": "observed"},
+            ("vulkan", "32K"): {"evidence": "protocol-fit", "reported_cases": 2, "loaded_slots": 32768,
+                                "input_tokens": 32000, "output_tokens": 128, "truncated": False,
+                                "cache_reused": False},
+            ("vulkan", "36K"): {"evidence": "unattempted"},
+            ("vulkan", "40K"): {"evidence": "unattempted"},
+            ("cuda", "2K"): {"evidence": "fixed-length-measurement", "loaded_slots": 2304,
+                             "input_tokens": 2048, "output_tokens": 128},
+            ("cuda", "3K"): {"evidence": "no-allocation-estimate", "planned_slots": 3072},
+            ("cuda", "8K"): {"evidence": "no-allocation-estimate", "planned_slots": 8448},
+        }
+        self.assertEqual(len(summary["cases"]), len(cases))
+        self.assertEqual(len({case["id"] for case in cases.values()}), len(cases))
+        common_fields = {"id", "backend", "context_label"}
+        self.assertEqual({key: {k: v for k, v in row.items() if k not in common_fields}
+                          for key, row in cases.items()}, expected_details)
 
 
 @unittest.skipUnless(sys.platform == "linux", "Linux no-follow reads")
@@ -81,6 +109,10 @@ class ResumeReviewTests(unittest.TestCase):
         self.checkpoint["schema"] = True
         self.run_review(2, "invalid", "unexpected-record")
         self.checkpoint.update(schema=1, command="private-operator-detail")
+        self.run_review(2, "invalid", "unexpected-record")
+
+    def test_public_summary_is_not_a_resume_plan(self):
+        self.plan_pin = self.write(self.plan_path, PUBLIC_SUMMARY.read_bytes())
         self.run_review(2, "invalid", "unexpected-record")
 
     def test_result_claim_must_match_checkpoint_state(self):
