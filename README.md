@@ -1,7 +1,7 @@
 # PatterOS
 
-**Turn an ordinary Linux machine into a private AI workstation that runs
-entirely on your own hardware.**
+**The Local AI Budget Build turns a Linux Mint or Ubuntu machine into a
+private AI workstation that runs on your own hardware.**
 
 No subscription, no API key, no data leaving the building. You run the models,
 on your computer, for the cost of the electricity.
@@ -13,6 +13,19 @@ Companion files for the **PatterOS · Local AI Budget Build**
 > **1 token per second is infinitely more than 0.** Everything after that is
 > just profit. If your hardware is older or smaller than you would like, start
 > anyway.
+
+## Choose your setup
+
+- **Linux Mint 22 or Ubuntu 24.04.** The [Local AI Budget Build v1.5](#start-here)
+  is the existing install path. It sets up llama.cpp and offers Odysseus as an
+  optional local workspace. The installation and removal instructions below
+  are for this build.
+- **Stock Omarchy.** The optional PatterOS extension is in development. Start
+  with the [read-only preflight](docs/omarchy-preflight.md) and check the
+  [roadmap](docs/omarchy-roadmap.md) for the remaining install and undo gates.
+  Use the read-only checks on Omarchy. The v1.5 installer is for Mint and
+  Ubuntu. PatterOS is optional for PatterStage, which has a separate
+  installation path.
 
 ---
 
@@ -82,8 +95,10 @@ less scripts/install_local_ai.sh
 sudo bash scripts/install_local_ai.sh
 ```
 
-It asks what you want, checks your hardware, and tells you what it is about to
-do before it does it. Everything is optional and everything can be undone.
+It asks what you want and checks your hardware. Review the plan first. Selected
+steps can update system packages, install drivers, change firewall settings or
+enable services. For an existing setup, review the removal dry run and back up
+your data separately.
 
 <details>
 <summary>Useful options</summary>
