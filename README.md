@@ -50,29 +50,27 @@ private to your machine unless you deliberately choose otherwise**:
 
 ## Will it run on my computer?
 
-Probably. This is the short version:
+These are the hardware paths for the v1.5 Mint and Ubuntu setup. The
+[v1.5 changelog](CHANGELOG.md) records the configurations used for testing.
 
-| What you have | Will it work? | What to expect |
+| Hardware | Runtime path | Compatibility evidence |
 |---|---|---|
-| **NVIDIA card** | Yes, tested by us | The fastest option. CUDA. |
-| **AMD card** | Yes, tested by us | Uses Vulkan, no vendor toolkit needed |
-| **Intel Arc / Intel iGPU** | Untested by us | The installer still takes the Vulkan path, same as AMD. If it fails, `--cpu` runs on the processor, and an issue report is welcome |
-| **Built-in graphics only** | Yes | Smaller models, slower. Intel built-in graphics is untested; see the Intel row |
-| **No graphics card at all** | Yes, tested by us | Runs on the processor. Slower, but it genuinely works |
+| **NVIDIA GPU** | CUDA | Tested on an RTX 3090 Ti. Check the CUDA driver and runtime for other cards. |
+| **AMD GPU** | Vulkan | Tested on an RX 7900 XTX. Check the Vulkan driver and runtime for other cards. |
+| **Intel Arc / Intel iGPU** | Vulkan | Untested by us. The CPU path is available with `--cpu`. |
+| **CPU-only or unverified GPU** | CPU with `--cpu` | The CPU path was tested separately. Start with a small model and check available system RAM. |
 
 **You also need:** Linux Mint 22 or Ubuntu 24.04, an internet connection, and
 about 20 GB of free disk space for the default set of models. `--full` fetches
 the bigger ones too and wants about 70 GB free.
 
-**More memory on your graphics card means bigger models.** That is the one spec
-that really decides things. A model either fits in memory or it does not.
-
-| Graphics memory | Models that fit comfortably |
-|---|---|
-| None (processor only) | Gemma 4 E2B, 2.7 GB |
-| 8 GB | E2B and E4B fully; 12B partly, and PatterOS sets that up for you |
-| 16 GB | Up to Gemma 4 12B, 6.8 GB. Qwen 3.8 27B only as AD-IQ3_XXS (~11 GB), not the Q4s |
-| 24 GB | Everything, including Gemma 4 31B (17.3 GB) and Qwen 3.8 27B Q4s (~16–17 GB) |
+Use the quantized weights as the starting point for a memory estimate. The
+context length, KV cache format, runtime buffers, and CPU/GPU placement all
+affect what the run needs. Check free GPU memory and system RAM, leave room
+for the desktop and other workloads, and measure peak use at the context and
+settings you plan to use. A no-allocation estimate can guide the first test.
+The [model-test index](docs/model-tests/README.md) links to measured cases and
+estimates with their evidence boundaries.
 
 Not built a machine yet? Part 1 below has a full parts list from about £484.
 
@@ -105,7 +103,7 @@ your data separately.
 
 | Option | What it does |
 |---|---|
-| `--full` | Also download the bigger models. Needs a 24 GB card and about 70 GB free |
+| `--full` | Also download the bigger models. Budget about 70 GB of disk space and check memory for the chosen context and placement. |
 | `--no-models` | Set everything up, download nothing. Add models later |
 | `--no-odysseus` | Model server only, no web workspace |
 | `--cpu` | Ignore the graphics card and use the processor |
@@ -173,7 +171,7 @@ again. `--all` removes everything.
 |---|---|---|
 | **1. Building the rig** | Choosing parts, the full bill of materials, and putting it together. From about £484 | [Parts list and build guide](docs/PatterOS_AI_Rig_BOM_and_Build_Guide.docx) (Word) |
 | **2. Setting it up** | Fresh Linux install to working AI workstation | [Installer](scripts/install_local_ai.sh) · [uninstaller](scripts/uninstall_local_ai.sh) · [manual guide](docs/part-2-manual-setup-guide.md) |
-| **3. Comparing models** | The same hard research task across nine model and quantisation combinations, unedited | [Results and method](docs/model-tests/) |
+| **3. Comparing models** | The same hard research task across nine model and quantisation combinations, unedited | [Model-test index](docs/model-tests/README.md) |
 
 ---
 
