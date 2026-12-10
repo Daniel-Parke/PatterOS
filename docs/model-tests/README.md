@@ -1,8 +1,16 @@
 # Model comparison tests
 
-For historical Qwen4 capacity and quality observations, see the
-[benchmark overview and offline resume guide](../qwen-benchmark-resume.md).
-The Hydrogen comparison below is a separate set of experiments.
+## Historical Qwen4 benchmark evidence
+
+The [overview and offline resume guide](../qwen-benchmark-resume.md) records
+measured CUDA and Vulkan cases, a separate correctness observation, and
+no-allocation estimates. The [JSON summary](qwen4-summary-v1.json) and
+[version 1 schema](qwen4-summary-v1.schema.json) distinguish those evidence
+types. Compare runs at the same runtime, context, KV cache format and
+placement. Use the exact run's sampled memory to assess headroom, and keep
+estimate-only cases labelled as estimates.
+
+## Hydrogen deep research
 
 Raw output from running the same task across different local models on the same
 machine, so you can judge the difference yourself rather than take anyone's word
@@ -12,8 +20,6 @@ These are unedited. Nothing has been cherry-picked, and a couple of the results
 are not very good, which is rather the point: the interesting question is not
 "can a local model do this" but "how small can you go before it stops being
 useful to you".
-
-## Hydrogen deep research
 
 A single Odysseus Deep Research run, same prompt, nine model and quantisation
 combinations. Open any file in a browser.
