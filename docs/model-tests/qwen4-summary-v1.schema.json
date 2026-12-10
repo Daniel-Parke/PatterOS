@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatterOS Qwen4 historical benchmark summary v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scope", "model", "source", "cases"],
+  "properties": {
+    "schema": {"const": 1},
+    "scope": {"const": "historical-observations"},
+    "model": {"const": "Qwen4-35B-A3B"},
+    "source": {"const": "docs/qwen-benchmark-resume.md#historical-evidence-boundaries"},
+    "cases": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/case"}}
+  },
+  "$defs": {
+    "tokenCount": {"type": "integer", "minimum": 1},
+    "case": {
+      "type": "object",
+      "required": ["id", "backend", "context_label", "evidence"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "backend": {"enum": ["vulkan", "cuda"]},
+        "context_label": {"type": "string", "pattern": "^[1-9][0-9]*K$"}
+      },
+      "unevaluatedProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "evidence": {"const": "correctness-case"},
+            "fixture": {"const": "compact-evidence-selection"},
+            "correctness": {"const": "observed"}
+          },
+          "required": ["fixture", "correctness"]
+        },
+        {
+          "properties": {
+            "evidence": {"const": "protocol-fit"},
+            "reported_cases": {"$ref": "#/$defs/tokenCount"},
+            "loaded_slots": {"$ref": "#/$defs/tokenCount"},
+            "input_tokens": {"$ref": "#/$defs/tokenCount"},
+            "output_tokens": {"$ref": "#/$defs/tokenCount"},
+            "truncated": {"const": false},
+            "cache_reused": {"const": false}
+          },
+          "required": ["reported_cases", "loaded_slots", "input_tokens", "output_tokens", "truncated", "cache_reused"]
+        },
+        {
+          "properties": {
+            "evidence": {"const": "fixed-length-measurement"},
+            "loaded_slots": {"$ref": "#/$defs/tokenCount"},
+            "input_tokens": {"$ref": "#/$defs/tokenCount"},
+            "output_tokens": {"$ref": "#/$defs/tokenCount"}
+          },
+          "required": ["loaded_slots", "input_tokens", "output_tokens"]
+        },
+        {
+          "properties": {
+            "evidence": {"const": "no-allocation-estimate"},
+            "planned_slots": {"$ref": "#/$defs/tokenCount"}
+          },
+          "required": ["planned_slots"]
+        },
+        {"properties": {"evidence": {"const": "unattempted"}}}
+      ]
+    }
+  }
+}

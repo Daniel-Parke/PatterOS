@@ -1,5 +1,9 @@
 # Model comparison tests
 
+For historical Qwen4 capacity and quality observations, see the
+[benchmark overview and offline resume guide](../qwen-benchmark-resume.md).
+The Hydrogen comparison below is a separate set of experiments.
+
 Raw output from running the same task across different local models on the same
 machine, so you can judge the difference yourself rather than take anyone's word
 for it.

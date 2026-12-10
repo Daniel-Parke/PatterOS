@@ -4,6 +4,15 @@ Keep Qwen4-35B-A3B experimental and opt-in. A historical run is useful when revi
 
 ## Historical evidence boundaries
 
+The [machine-readable summary](model-tests/qwen4-summary-v1.json) and
+[version 1 schema](model-tests/qwen4-summary-v1.schema.json) describe only the
+public observations below. Each case has one evidence type. The context label
+identifies the case. Loaded slots and planned slots are distinct fields. Fit
+records describe token capacity, correctness records describe a task outcome,
+and throughput would require timed tokens for the exact case. This summary
+includes no timing or power measurements. Unattempted cases have no result.
+Use the separately verified inputs below for offline resume review.
+
 | Backend and case | Evidence available | Open question |
 | --- | --- | --- |
 | AMD Vulkan, 32K slot | Synthetic protocol fit. The two reviewed cases processed 32,000 input tokens plus 128 output tokens in 32,768 slots, with zero reported cache reuse and no truncation. | Useful retrieval, formatting, power and production context remain separate. |
@@ -19,6 +28,12 @@ Weight revision and ordered shards, runtime build and libraries, backend, contex
 1. Retain the exact approved archive hashes and member inventories in the private operator record. Resolve the selected source tier and verify its runtime, libraries, ordered model artifacts, estimator inputs, fixture and scorer against independently reviewed pins. The recovery archive is a source and evidence snapshot. The CUDA companion records results and estimates. Restore their missing prerequisites separately. The member digests verify the retained bytes. Review licensing and release audience independently before reuse or redistribution.
 2. Check the original authoritative attempt journal. If the prior attempt is unresolved after a disconnect, disposition it there before retrying. Require independent evidence of child exit and listener closure for that exact scoped attempt. Review a saved completed receipt before considering any repeat. Preserve the paused state when the original scope or result is uncertain.
 3. Carry the case and setup digests forward. On any future separately approved live run, require current resource and owner availability observations, the original reserve floors and the exact placement and runtime verification. Any setup change requires a newly reviewed case. Keep estimators separate from workload tests and never promote local inference to a default from these receipts.
+4. After a repeat, retain the original and new receipts separately. Record
+   loaded slots, token counts, truncation and cache reuse for a fit case.
+   For a quality case record scorer and output-format outcomes separately.
+   For throughput, retain the exact input/output counts and timing boundaries
+   for prefill and decode. Require comparable instrumentation for a power
+   comparison. Hold any comparison whose workload or setup differs.
 
 ## Version 1 review input
 
