@@ -1,0 +1,381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PatterOS capacity report v1",
+  "$defs": {
+    "context": {
+      "type": "object",
+      "properties": {
+        "as_of": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+        "binding": {
+          "type": "object",
+          "properties": {
+            "runner_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+            "generation": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+            "profile_sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+            "scratch_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"}
+          },
+          "required": ["runner_ref", "generation", "profile_sha256", "scratch_ref"],
+          "additionalProperties": false
+        },
+        "required": {
+          "type": "object",
+          "properties": {
+            "cpu_millicores": {"type": "integer", "minimum": 1, "maximum": 65536000},
+            "memory_mib": {"type": "integer", "minimum": 1, "maximum": 4294967296},
+            "scratch_bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+            "gpu_free_mib": {"type": ["integer", "null"], "minimum": 1, "maximum": 16777216}
+          },
+          "required": ["cpu_millicores", "memory_mib", "scratch_bytes", "gpu_free_mib"],
+          "additionalProperties": false
+        },
+        "cpu_pressure": {
+          "type": "object",
+          "properties": {
+            "metric": {"enum": ["psi-cpu-some", "cpu-utilization"]},
+            "max_basis_points": {"type": "integer", "minimum": 0, "maximum": 10000},
+            "window_seconds": {"type": "integer", "minimum": 1, "maximum": 60}
+          },
+          "required": ["metric", "max_basis_points", "window_seconds"],
+          "additionalProperties": false
+        },
+        "gpu_qualification_sha256": {
+          "oneOf": [
+            {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+            {"enum": [null]}
+          ]
+        },
+        "required_route": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "route_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+                "receipt_sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"}
+              },
+              "required": ["route_ref", "receipt_sha256"],
+              "additionalProperties": false
+            },
+            {"enum": [null]}
+          ]
+        }
+      },
+      "required": ["as_of", "binding", "required", "cpu_pressure", "gpu_qualification_sha256", "required_route"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema": {"enum": [1]},
+    "kind": {"enum": ["capacity-report"]},
+    "platform": {"enum": ["linux", "windows"]},
+    "scope": {"enum": ["runner", "host", "sandbox"]},
+    "binding": {
+      "type": "object",
+      "properties": {
+        "runner_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+        "generation": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+        "profile_sha256": {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+        "scratch_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"}
+      },
+      "required": ["runner_ref", "generation", "profile_sha256", "scratch_ref"],
+      "additionalProperties": false
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu_millicores": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["measured"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "value": {"type": "integer", "minimum": 0, "maximum": 65536000}
+              },
+              "required": ["state", "observed_at", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unavailable"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["visibility-denied", "not-observed", "probe-failed"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unsupported"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-supported"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["absent"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-present"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "memory_mib": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["measured"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "value": {"type": "integer", "minimum": 0, "maximum": 4294967296}
+              },
+              "required": ["state", "observed_at", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unavailable"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["visibility-denied", "not-observed", "probe-failed"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unsupported"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-supported"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["absent"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-present"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "scratch_bytes": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["measured"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "value": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+              },
+              "required": ["state", "observed_at", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unavailable"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["visibility-denied", "not-observed", "probe-failed"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unsupported"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-supported"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["absent"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-present"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "gpu_free_mib": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["measured"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "value": {"type": "integer", "minimum": 0, "maximum": 16777216}
+              },
+              "required": ["state", "observed_at", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unavailable"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["visibility-denied", "not-observed", "probe-failed"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unsupported"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-supported"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["absent"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-present"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "cpu_pressure": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["measured"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "value": {
+                  "type": "object",
+                  "properties": {
+                    "metric": {"enum": ["psi-cpu-some", "cpu-utilization"]},
+                    "basis_points": {"type": "integer", "minimum": 0, "maximum": 10000},
+                    "window_seconds": {"type": "integer", "minimum": 1, "maximum": 60}
+                  },
+                  "required": ["metric", "basis_points", "window_seconds"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["state", "observed_at", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unavailable"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["visibility-denied", "not-observed", "probe-failed"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["unsupported"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-supported"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "state": {"enum": ["absent"]},
+                "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+                "reason": {"enum": ["not-present"]}
+              },
+              "required": ["state", "observed_at", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["cpu_millicores", "memory_mib", "scratch_bytes", "gpu_free_mib", "cpu_pressure"],
+      "additionalProperties": false
+    },
+    "gpu_qualification_sha256": {
+      "oneOf": [
+        {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+        {"enum": [null]}
+      ]
+    },
+    "owner": {
+      "type": "object",
+      "properties": {
+        "state": {"enum": ["available", "busy", "unknown"]},
+        "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+        "expires_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+        "reserve": {
+          "type": "object",
+          "properties": {
+            "cpu_millicores": {"type": ["integer", "null"], "minimum": 0, "maximum": 65536000},
+            "memory_mib": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967296},
+            "scratch_bytes": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991},
+            "gpu_free_mib": {"type": ["integer", "null"], "minimum": 0, "maximum": 16777216}
+          },
+          "required": ["cpu_millicores", "memory_mib", "scratch_bytes", "gpu_free_mib"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["state", "observed_at", "expires_at", "reserve"],
+      "additionalProperties": false
+    },
+    "route": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "route_ref": {"type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$"},
+            "observed_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+            "expires_at": {"type": "integer", "minimum": 1, "maximum": 253402300799},
+            "state": {"enum": ["installed", "configured", "consented", "verified", "unavailable"]},
+            "receipt_sha256": {
+              "oneOf": [
+                {"type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[0-9a-f]{64}$"},
+                {"enum": [null]}
+              ]
+            }
+          },
+          "required": ["route_ref", "observed_at", "expires_at", "state", "receipt_sha256"],
+          "additionalProperties": false
+        },
+        {"enum": [null]}
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "platform",
+    "scope",
+    "binding",
+    "resources",
+    "gpu_qualification_sha256",
+    "owner",
+    "route"
+  ],
+  "additionalProperties": false
+}
